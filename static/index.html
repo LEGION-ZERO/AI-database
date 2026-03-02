@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据库智能体助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #18181c;
+      --border: #2a2a30;
+      --text: #e4e4e7;
+      --text-muted: #71717a;
+      --accent: #22d3ee;
+      --accent-dim: #0891b2;
+      --danger: #f43f5e;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+    aside h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+      min-width: 0;
+    }
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-width: 0;
+      padding: 1.5rem;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 1rem;
+    }
+    .msg {
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      max-width: 90%;
+    }
+    .msg.user {
+      margin-left: auto;
+      background: var(--accent-dim);
+      color: var(--bg);
+    }
+    .msg.assistant {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .msg .role {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+    .msg pre, .msg code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    .msg pre {
+      background: var(--bg);
+      padding: 0.75rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin-top: 0.5rem;
+    }
+    .msg .sql-block {
+      background: var(--bg);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin: 0.5rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      border-left: 3px solid var(--accent);
+    }
+    .chat-input-wrap {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+    }
+    .chat-input-wrap select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-family: inherit;
+      min-width: 180px;
+    }
+    .chat-input-wrap input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+    }
+    .chat-input-wrap input::placeholder { color: var(--text-muted); }
+    .chat-input-wrap input:focus, .chat-input-wrap select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .chat-input-wrap button {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chat-input-wrap button:hover { opacity: 0.9; }
+    .chat-input-wrap button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .form-row {
+      margin-bottom: 0.75rem;
+    }
+    .form-row label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+    .form-row input, .form-row select {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .form-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: var(--bg); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .config-list { margin-top: 1rem; }
+    .config-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+    }
+    .config-item span { font-size: 0.9rem; }
+    .config-item small { color: var(--text-muted); font-size: 0.75rem; }
+    .config-actions { display: flex; gap: 0.35rem; }
+    .btn-sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+    .empty-hint {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2rem 1rem;
+      font-size: 0.9rem;
+    }
+    .loading { opacity: 0.7; pointer-events: none; }
+    .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 0.5rem; }
+    .exec-error { color: var(--danger); background: rgba(244,63,94,0.1); padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.5rem; font-size: 0.9rem; }
+    .result-table-wrap { overflow-x: auto; margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 8px; }
+    .result-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-family: 'JetBrains Mono', monospace; }
+    .result-table th, .result-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+    .result-table th { background: var(--bg); color: var(--text-muted); font-weight: 500; }
+    .result-table tr:hover { background: rgba(255,255,255,0.03); }
+    .result-summary { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.35rem; }
+    .exec-steps { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+    .exec-steps-title { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; }
+    .exec-steps-list { margin: 0; padding-left: 1.25rem; list-style: decimal; }
+    .exec-step { margin-bottom: 0.5rem; font-size: 0.9rem; }
+    .exec-step:last-child { margin-bottom: 0; }
+    .exec-step .step-icon { display: inline-block; width: 1.1em; margin-right: 0.35rem; font-weight: bold; }
+    .exec-step.step-done .step-icon { color: var(--success); }
+    .exec-step.step-failed .step-icon { color: var(--danger); }
+    .exec-step .step-title { font-weight: 500; }
+    .exec-step .step-detail { margin-top: 0.25rem; margin-left: 1.5em; font-size: 0.85rem; color: var(--text-muted); white-space: pre-wrap; word-break: break-all; max-height: 4em; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <h2>数据库配置</h2>
+      <div class="card">
+        <h3 id="form-config-title">添加配置</h3>
+        <form id="form-config">
+          <input type="hidden" name="edit_id" value="">
+          <div class="form-row">
+            <label>名称</label>
+            <input type="text" name="name" placeholder="例如：本地 MySQL" required>
+          </div>
+          <div class="form-row">
+            <label>类型</label>
+            <select name="db_type">
+              <option value="mysql">MySQL</option>
+              <option value="postgresql">PostgreSQL</option>
+              <option value="sqlite">SQLite</option>
+            </select>
+          </div>
+          <div class="form-row" id="row-host">
+            <label>主机</label>
+            <input type="text" name="host" placeholder="localhost">
+          </div>
+          <div class="form-row" id="row-port">
+            <label>端口</label>
+            <input type="number" name="port" placeholder="3306">
+          </div>
+          <div class="form-row" id="row-user">
+            <label>用户名</label>
+            <input type="text" name="user" placeholder="root">
+          </div>
+          <div class="form-row" id="row-password">
+            <label>密码</label>
+            <input type="password" name="password" placeholder="可选（编辑时留空表示不修改）" id="input-password">
+          </div>
+          <div class="form-row">
+            <label id="label-database">数据库名</label>
+            <input type="text" name="database" placeholder="数据库名或 SQLite 文件路径" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-submit-config">添加</button>
+            <button type="button" class="btn btn-ghost" id="btn-cancel-edit" style="display:none;">取消</button>
+          </div>
+        </form>
+      </div>
+      <h2>已添加的配置</h2>
+      <div id="config-list" class="config-list"></div>
+    </aside>
+    <main>
+      <div class="chat-area">
+        <div class="chat-messages" id="messages">
+          <div class="empty-hint" id="empty-hint">在左侧添加数据库配置后，选择配置并输入问题，助手将帮你生成并执行 SQL（增删改查）。</div>
+        </div>
+        <div class="chat-input-wrap">
+          <select id="select-config" title="选择要使用的数据库">
+            <option value="">选择数据库</option>
+          </select>
+          <input type="text" id="input-msg" placeholder="例如：查询所有用户表的数据" autocomplete="off">
+          <button type="button" id="btn-send">发送</button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const API = { base: '' };
+    const messagesEl = document.getElementById('messages');
+    const emptyHint = document.getElementById('empty-hint');
+    const configListEl = document.getElementById('config-list');
+    const selectConfig = document.getElementById('select-config');
+    const inputMsg = document.getElementById('input-msg');
+    const btnSend = document.getElementById('btn-send');
+    const formConfig = document.getElementById('form-config');
+    const dbTypeSelect = formConfig.querySelector('[name="db_type"]');
+    const labelDatabase = document.getElementById('label-database');
+    const rowHost = document.getElementById('row-host');
+    const rowPort = document.getElementById('row-port');
+    const rowUser = document.getElementById('row-user');
+    const rowPassword = document.getElementById('row-password');
+
+    let chatHistory = [];
+
+    function toggleSqliteFields() {
+      const isSqlite = dbTypeSelect.value === 'sqlite';
+      [rowHost, rowPort, rowUser, rowPassword].forEach(el => el.style.display = isSqlite ? 'none' : 'block');
+      labelDatabase.textContent = isSqlite ? '数据库文件路径' : '数据库名';
+    }
+    dbTypeSelect.addEventListener('change', toggleSqliteFields);
+    toggleSqliteFields();
+
+    async function loadConfigs() {
+      const res = await fetch(API.base + '/api/db-config');
+      const list = await res.json();
+      selectConfig.innerHTML = '<option value="">选择数据库</option>' +
+        list.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.db_type})</option>`).join('');
+      configListEl.innerHTML = list.length === 0
+        ? '<p class="empty-hint">暂无配置，请在上方添加。</p>'
+        : list.map(c => `
+            <div class="config-item" data-id="${c.id}">
+              <span>${escapeHtml(c.name)} <small>${c.db_type}</small></span>
+              <span class="config-actions">
+                <button type="button" class="btn btn-ghost btn-sm" data-edit="${c.id}" title="编辑">编辑</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-delete="${c.id}" title="删除">删除</button>
+              </span>
+            </div>
+          `).join('');
+      configListEl.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => deleteConfig(parseInt(btn.dataset.delete, 10)));
+      });
+      configListEl.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => startEditConfig(parseInt(btn.dataset.edit, 10)));
+      });
+    }
+
+    function setFormEditMode(editing) {
+      const title = document.getElementById('form-config-title');
+      const submitBtn = document.getElementById('btn-submit-config');
+      const cancelBtn = document.getElementById('btn-cancel-edit');
+      const editIdInput = formConfig.querySelector('[name="edit_id"]');
+      const pwdInput = document.getElementById('input-password');
+      if (editing) {
+        title.textContent = '编辑配置';
+        submitBtn.textContent = '保存';
+        cancelBtn.style.display = 'inline-block';
+        editIdInput.value = editing;
+        pwdInput.placeholder = '不修改请留空';
+      } else {
+        title.textContent = '添加配置';
+        submitBtn.textContent = '添加';
+        cancelBtn.style.display = 'none';
+        editIdInput.value = '';
+        pwdInput.placeholder = '可选（编辑时留空表示不修改）';
+        formConfig.reset();
+        formConfig.querySelector('[name="edit_id"]').value = '';
+        toggleSqliteFields();
+      }
+    }
+
+    async function startEditConfig(id) {
+      const res = await fetch(API.base + '/api/db-config/' + id);
+      if (!res.ok) return;
+      const c = await res.json();
+      formConfig.querySelector('[name="name"]').value = c.name || '';
+      formConfig.querySelector('[name="db_type"]').value = c.db_type || 'mysql';
+      formConfig.querySelector('[name="host"]').value = c.host || '';
+      formConfig.querySelector('[name="port"]').value = c.port || '';
+      formConfig.querySelector('[name="user"]').value = c.user || '';
+      formConfig.querySelector('[name="password"]').value = '';
+      formConfig.querySelector('[name="database"]').value = c.database || '';
+      toggleSqliteFields();
+      setFormEditMode(id);
+    }
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => setFormEditMode(false));
+
+    async function deleteConfig(id) {
+      if (!confirm('确定删除该配置？')) return;
+      await fetch(API.base + `/api/db-config/${id}`, { method: 'DELETE' });
+      loadConfigs();
+    }
+
+    formConfig.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(formConfig);
+      const editId = (fd.get('edit_id') || '').toString().trim();
+      const body = {
+        name: fd.get('name'),
+        db_type: fd.get('db_type'),
+        host: fd.get('host') || null,
+        port: fd.get('port') ? parseInt(fd.get('port'), 10) : null,
+        user: fd.get('user') || null,
+        password: fd.get('password') || null,
+        database: fd.get('database'),
+      };
+      const isEdit = editId.length > 0;
+      const url = isEdit ? API.base + '/api/db-config/' + editId : API.base + '/api/db-config';
+      const method = isEdit ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || (isEdit ? '保存失败' : '添加失败'));
+        return;
+      }
+      setFormEditMode(false);
+      loadConfigs();
+    });
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function appendMessage(role, content, sql, result, execError, steps) {
+      if (emptyHint) emptyHint.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + role;
+      let inner = `<div class="role">${role === 'user' ? '你' : '助手'}</div>`;
+      if (steps && steps.length) inner += renderSteps(steps);
+      inner += formatContent(content);
+      if (sql) inner += `<div class="sql-block">SQL: ${escapeHtml(sql)}</div>`;
+      if (execError) inner += `<div class="exec-error">执行失败：${escapeHtml(execError)}</div>`;
+      if (result && Array.isArray(result)) {
+        inner += renderResultTable(result);
+      }
+      wrap.innerHTML = inner;
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderSteps(steps) {
+      if (!steps || !steps.length) return '';
+      let html = '<div class="exec-steps"><div class="exec-steps-title">执行步骤</div><ol class="exec-steps-list">';
+      steps.forEach((s, i) => {
+        const statusClass = s.status === 'done' ? 'step-done' : 'step-failed';
+        const statusText = s.status === 'done' ? '✓' : '✗';
+        html += `<li class="exec-step ${statusClass}">
+          <span class="step-icon">${statusText}</span>
+          <span class="step-title">${escapeHtml(s.title)}</span>
+          ${s.detail ? `<div class="step-detail">${escapeHtml(s.detail)}</div>` : ''}
+        </li>`;
+      });
+      html += '</ol></div>';
+      return html;
+    }
+
+    function renderResultTable(rows) {
+      if (!rows.length) return '<div class="result-summary">共 0 条记录</div>';
+      const cols = Object.keys(rows[0]);
+      const maxShow = 100;
+      const showRows = rows.slice(0, maxShow);
+      let html = '<div class="result-table-wrap"><table class="result-table"><thead><tr>';
+      cols.forEach(c => { html += '<th>' + escapeHtml(String(c)) + '</th>'; });
+      html += '</tr></thead><tbody>';
+      showRows.forEach(r => {
+        html += '<tr>';
+        cols.forEach(c => { html += '<td>' + escapeHtml(r[c] != null ? String(r[c]) : '') + '</td>'; });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+      html += '<div class="result-summary">共 ' + rows.length + ' 条' + (rows.length > maxShow ? '（仅显示前 ' + maxShow + ' 条）' : '') + '</div>';
+      return html;
+    }
+
+    function formatContent(text) {
+      if (!text) return '';
+      return escapeHtml(text).replace(/\n/g, '<br>');
+    }
+
+    async function sendMessage() {
+      const configId = selectConfig.value;
+      const msg = inputMsg.value.trim();
+      if (!configId || !msg) {
+        alert('请选择数据库并输入消息');
+        return;
+      }
+      appendMessage('user', msg);
+      inputMsg.value = '';
+      btnSend.disabled = true;
+      messagesEl.classList.add('loading');
+      const history = chatHistory.map(h => ({ role: h.role, content: h.content }));
+      chatHistory.push({ role: 'user', content: msg });
+
+      try {
+        const res = await fetch(API.base + '/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ config_id: parseInt(configId, 10), message: msg, history }),
+        });
+        const data = await res.json();
+        chatHistory.push({ role: 'assistant', content: data.reply });
+        appendMessage('assistant', data.reply, data.sql || null, data.result != null ? data.result : null, data.error || null, data.steps || null);
+      } catch (e) {
+        appendMessage('assistant', '请求失败: ' + e.message, null, null, null, null);
+      } finally {
+        btnSend.disabled = false;
+        messagesEl.classList.remove('loading');
+      }
+    }
+
+    btnSend.addEventListener('click', sendMessage);
+    inputMsg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+    loadConfigs();
+  </script>
+</body>
+</html>

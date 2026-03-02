@@ -1,0 +1,8 @@
+# 使用不含 C 扩展的依赖，避免 Windows 下需安装 Visual C++ Build Tools
+fastapi>=0.100.0
+uvicorn>=0.22.0
+httpx>=0.24.0
+pymysql>=1.1.0
+psycopg2-binary>=2.9.0
+python-dotenv>=1.0.0
+jinja2>=3.1.0
