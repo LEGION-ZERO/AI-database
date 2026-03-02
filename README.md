@@ -8,6 +8,10 @@
 - **自然语言转 SQL**：选择已配置的数据库后，用自然语言描述需求，由 DeepSeek 生成 SQL
 - **自动执行与展示**：生成的 SQL 会在对应数据库上执行，并将结果展示在对话中
 
+## 截图
+<img width="1884" height="855" alt="image" src="https://github.com/user-attachments/assets/f2df85be-7fb7-4d83-a83f-479a37e489a7" />
+
+
 ## 环境要求
 
 - Python 3.10+
@@ -90,3 +94,4 @@ AI-database/
 | `DEEPSEEK_API_KEY` | DeepSeek API 密钥 | 必填 |
 | `DEEPSEEK_BASE_URL` | API 基础 URL | `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | 模型名称 | `deepseek-chat` |
+
