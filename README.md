@@ -10,6 +10,7 @@
 
 ## 截图
 <img width="1884" height="855" alt="image" src="https://github.com/user-attachments/assets/f2df85be-7fb7-4d83-a83f-479a37e489a7" />
+<img width="1897" height="867" alt="image" src="https://github.com/user-attachments/assets/1f39ee6e-7996-4527-b9ea-9aba14a043d8" />
 
 
 ## 环境要求
@@ -94,4 +95,5 @@ AI-database/
 | `DEEPSEEK_API_KEY` | DeepSeek API 密钥 | 必填 |
 | `DEEPSEEK_BASE_URL` | API 基础 URL | `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | 模型名称 | `deepseek-chat` |
+
 
